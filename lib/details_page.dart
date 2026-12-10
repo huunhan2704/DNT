@@ -5,6 +5,8 @@ import 'package:it_feedback_app/feedback_reply_repository.dart';
 import 'package:it_feedback_app/feedback_repository.dart';
 import 'package:it_feedback_app/helper.dart';
 import 'package:it_feedback_app/session_helper.dart';
+import 'package:it_feedback_app/status.dart';
+import 'package:it_feedback_app/status_repository.dart';
 
 class DetailsPage extends StatefulWidget {
   final String title;
@@ -18,6 +20,9 @@ class _DetailsPageState extends State<DetailsPage> {
   FeedbackItem? _feedback;
   List<FeedbackReply> _replies = [];
   List<FeedbackItem> _relation = [];
+  List<Status> _statuses = [];
+  String? _role;
+  int? _selectedStatusId;
   final TextEditingController _replyController = TextEditingController();
   String? _error;
   bool _loaded = false;
@@ -39,13 +44,18 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Future<void> _loadFeedback(int id) async {
+    var role = await SessionHelper.role;
+    var statuses = await StatusRepository.getStatuses();
     var obj = await FeedbackRepository.getFeedback(id);
     if (obj != null) {
       var replies = await FeedbackReplyRepository.getRepliesByFeedback(id);
       var relation = await FeedbackRepository.getFeedbacksRelation(obj);
       if (!mounted) return;
       setState(() {
+        _role = role;
+        _statuses = statuses;
         _feedback = obj;
+        _selectedStatusId = obj.statusId;
         _replies = replies;
         _relation = relation;
       });
@@ -140,14 +150,60 @@ class _DetailsPageState extends State<DetailsPage> {
                       );
                     }),
                   const SizedBox(height: 12),
+                  if (_role == 'admin' || _role == 'lecturer') ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.indigo.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<int>(
+                              initialValue: _selectedStatusId,
+                              decoration: const InputDecoration(
+                                labelText:
+                                    'Khoa CNTT: Cập nhật trạng thái tiếp nhận',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              items: _statuses.map((s) {
+                                return DropdownMenuItem<int>(
+                                  value: s.id,
+                                  child: Text(s.name),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                setState(() {
+                                  _selectedStatusId = val;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: () =>
+                                _onUpdateStatusOnly(_feedback!.id!),
+                            icon: const Icon(Icons.fact_check),
+                            label: const Text('Lưu trạng thái'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   Row(
                     children: [
                       Expanded(
                         child: TextFormField(
                           controller: _replyController,
-                          decoration: const InputDecoration(
-                            labelText: 'Nhập nội dung trao đổi / phản hồi thêm',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: (_role == 'admin' || _role == 'lecturer')
+                                ? 'Nhập nội dung phản hồi chính thức từ Khoa CNTT'
+                                : 'Nhập nội dung trao đổi / bổ sung ý kiến',
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -155,7 +211,11 @@ class _DetailsPageState extends State<DetailsPage> {
                       ElevatedButton.icon(
                         onPressed: () => _onAddReply(_feedback!.id!),
                         icon: const Icon(Icons.reply),
-                        label: const Text('Gửi'),
+                        label: Text(
+                          (_role == 'admin' || _role == 'lecturer')
+                              ? 'Phản hồi'
+                              : 'Gửi',
+                        ),
                       ),
                     ],
                   ),
@@ -180,6 +240,19 @@ class _DetailsPageState extends State<DetailsPage> {
               ),
             ),
     );
+  }
+
+  void _onUpdateStatusOnly(int feedbackId) async {
+    if (_selectedStatusId == null) return;
+    int ret = await FeedbackRepository.updateStatus(
+      feedbackId,
+      _selectedStatusId!,
+    );
+    if (!mounted) return;
+    if (ret > 0) {
+      showMessage(context, 'Đã cập nhật trạng thái tiếp nhận thành công');
+      await _loadFeedback(feedbackId);
+    }
   }
 
   void _onAddReply(int feedbackId) async {
@@ -209,6 +282,10 @@ class _DetailsPageState extends State<DetailsPage> {
           replyContent: text,
         ),
       );
+      if ((_role == 'admin' || _role == 'lecturer') &&
+          _feedback?.statusId == 1) {
+        await FeedbackRepository.updateStatus(feedbackId, 4);
+      }
       if (!mounted) return;
       if (ret > 0) {
         _replyController.clear();

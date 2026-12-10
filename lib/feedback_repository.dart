@@ -13,7 +13,8 @@ class FeedbackRepository {
            member.surname,
            member.studentCode,
            member.className,
-           (SELECT COUNT(*) FROM feedbackReply WHERE feedbackReply.feedbackId = feedbackItem.id) AS replyCount
+           (SELECT COUNT(*) FROM feedbackReply WHERE feedbackReply.feedbackId = feedbackItem.id) AS replyCount,
+           (SELECT replyContent FROM feedbackReply WHERE feedbackReply.feedbackId = feedbackItem.id ORDER BY feedbackReply.id DESC LIMIT 1) AS latestReply
     FROM feedbackItem
     JOIN subCategory ON feedbackItem.subCategoryId = subCategory.id
     JOIN category ON subCategory.categoryId = category.id

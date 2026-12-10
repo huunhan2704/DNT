@@ -19,6 +19,7 @@ class FeedbackItem {
   final String? studentCode;
   final String? className;
   final int replyCount;
+  final String? latestReply;
 
   FeedbackItem({
     this.id,
@@ -40,6 +41,7 @@ class FeedbackItem {
     this.studentCode,
     this.className,
     this.replyCount = 0,
+    this.latestReply,
   });
 
   String get senderDisplay {
@@ -78,6 +80,7 @@ class FeedbackItem {
       replyCount: map['replyCount'] != null
           ? (map['replyCount'] as num).toInt()
           : 0,
+      latestReply: map['latestReply']?.toString(),
     );
   }
 
