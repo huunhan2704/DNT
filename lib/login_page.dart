@@ -25,14 +25,6 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _fillDemo(String email) {
-    setState(() {
-      _emailController.text = email;
-      _passwordController.text = '123456';
-      _error = null;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -93,37 +85,6 @@ class _LoginPageState extends State<LoginPage> {
                       textAlign: TextAlign.center,
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  const Divider(),
-                  const Text(
-                    'Tài khoản mẫu để kiểm thử nhanh (Mật khẩu: 123456):',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.school, size: 18),
-                        label: const Text('SV: sv@cntt.edu.vn'),
-                        onPressed: () => _fillDemo('sv@cntt.edu.vn'),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(Icons.person, size: 18),
-                        label: const Text('GV: gv@cntt.edu.vn'),
-                        onPressed: () => _fillDemo('gv@cntt.edu.vn'),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(
-                          Icons.admin_panel_settings,
-                          size: 18,
-                        ),
-                        label: const Text('Khoa: admin@cntt.edu.vn'),
-                        onPressed: () => _fillDemo('admin@cntt.edu.vn'),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
